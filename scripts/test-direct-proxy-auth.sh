@@ -30,12 +30,22 @@ output=$(DOCKHAND_DIRECT_AUTH_MAP="$map_enabled" \
     env "${auth_key}=${fixture}" bash "$generator")
 [ -z "$output" ] || { echo 'direct proxy auth setup must not print token-bearing output'; exit 1; }
 grep -F 'default 0;' "$map_enabled" >/dev/null
-grep -F "~^0:$fixture\$ 1;" "$map_enabled" >/dev/null
+grep -F "~^0:$fixture:[01]\$ 1;" "$map_enabled" >/dev/null
+if grep -F '~^0:[^:]*:1$ 1;' "$map_enabled" >/dev/null; then
+    echo 'API token access must be disabled by default'
+    exit 1
+fi
 if grep -F "\"0:$fixture\"" "$map_enabled" >/dev/null; then
     echo 'direct proxy auth map uses a case-insensitive literal key'
     exit 1
 fi
 [ "$(stat -c '%a' "$map_enabled")" = '600' ] || { echo 'direct proxy auth map must be mode 600'; exit 1; }
+
+# Opt-in API token access authorizes Bearer requests to /api/ without the proxy token.
+map_api="$tmp/api-map.conf"
+DOCKHAND_DIRECT_AUTH_MAP="$map_api" \
+env "${auth_key}=" DOCKHAND_TEST_DIRECT_API_TOKEN_ACCESS=true bash "$generator" >/dev/null
+grep -F '~^0:[^:]*:1$ 1;' "$map_api" >/dev/null
 
 # Reject whitespace or nginx-syntax characters instead of interpolating them.
 map_invalid="$tmp/invalid-map.conf"

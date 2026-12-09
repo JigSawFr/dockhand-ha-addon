@@ -28,12 +28,14 @@ options:
   backup_retention: 5
   seed_home_assistant_environment: true
   direct_proxy_token: ""
+  direct_api_token_access: false
 schema:
   log_level: list(trace|debug|info|notice|warning|error|fatal)
   auto_backup_on_start: bool
   backup_retention: int(1,20)
   seed_home_assistant_environment: bool
   direct_proxy_token: password
+  direct_api_token_access: bool
 backup_pre: "if [ -f /data/db/dockhand.db ]; then sqlite3 /data/db/dockhand.db 'PRAGMA wal_checkpoint(TRUNCATE);'; fi"
 backup_exclude:
   - "backups/*.sqlite"
