@@ -1,3 +1,11 @@
+## 1.0.60.1-beta.1
+
+- Beta Home Assistant add-on wrapper preview for Dockhand `fnsys/dockhand:v1.0.60`.
+- Published from the `dev` channel for testing before a stable release.
+- Bundle Dockhand 1.0.60 (up from 1.0.48), including upstream security fixes (Node.js, docker-compose, restic).
+- Install the `docker-cli` and `docker-compose` Debian packages instead of `docker.io`, so the `docker` binary and `docker compose` plugin are present for stack deploys on the local environment (fixes #43).
+- Dockhand 1.0.60 release notes: https://github.com/Finsys/dockhand/releases/tag/v1.0.60
+
 ## 1.0.48.2-beta.1
 
 - Back-merge the stable channel into beta so the next promotion cannot move stable backwards.

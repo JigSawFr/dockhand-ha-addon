@@ -1,16 +1,17 @@
 # Stage 1 — extract Dockhand artifacts
-FROM fnsys/dockhand:v1.0.48 AS dockhand
+FROM fnsys/dockhand:v1.0.60 AS dockhand
 # Stage 2 — HA Debian base (glibc, s6-overlay, bashio)
 FROM ghcr.io/home-assistant/base-debian:trixie-2026.04.0
 
-# Install nginx, docker-cli, and Node.js 24 (NodeSource)
+# Install nginx, docker-cli + compose plugin (the Debian "docker.io" package no longer ships the CLI on trixie), and Node.js 24 (NodeSource)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         curl \
         gnupg \
         nginx \
         sqlite3 \
-        docker.io \
+        docker-cli \
+        docker-compose \
         git \
         openssh-client \
     && curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
