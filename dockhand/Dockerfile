@@ -3,7 +3,8 @@ FROM fnsys/dockhand:v1.0.60 AS dockhand
 # Stage 2 — HA Debian base (glibc, s6-overlay, bashio)
 FROM ghcr.io/home-assistant/base-debian:trixie-2026.04.0
 
-# Install nginx, docker-cli + compose plugin (the Debian "docker.io" package no longer ships the CLI on trixie), and Node.js 24 (NodeSource)
+# Install nginx, the docker CLI + buildx (the Debian "docker.io" package no longer ships the CLI on trixie)
+# and Node.js 24 (NodeSource). docker compose is installed separately below.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         curl \
@@ -11,12 +12,32 @@ RUN apt-get update \
         nginx \
         sqlite3 \
         docker-cli \
-        docker-compose \
+        docker-buildx \
         git \
         openssh-client \
     && curl -fsSL https://deb.nodesource.com/setup_24.x | bash - \
     && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
+
+# docker compose: the exact release the bundled Dockhand image ships (see the
+# `docker-compose=` line in https://github.com/Finsys/dockhand/blob/main/Dockerfile),
+# not Debian's older package. Checksums are pinned; bump all three together.
+ARG COMPOSE_VERSION=5.7.1
+ARG COMPOSE_SHA256_AMD64=af426722a8af5de812fcee30cc1c39f0639f5f723cbadefb25e5d4db054064cf
+ARG COMPOSE_SHA256_ARM64=f2f49f903240895fa764c0dca3a14548b754ad9426f6b609ccaf55ec5a3aa2a5
+RUN set -eu; \
+    case "$(dpkg --print-architecture)" in \
+        amd64) arch=x86_64; sha="$COMPOSE_SHA256_AMD64" ;; \
+        arm64) arch=aarch64; sha="$COMPOSE_SHA256_ARM64" ;; \
+        *) echo "unsupported architecture" >&2; exit 1 ;; \
+    esac; \
+    mkdir -p /usr/libexec/docker/cli-plugins; \
+    curl -fsSL -o /usr/libexec/docker/cli-plugins/docker-compose \
+        "https://github.com/docker/compose/releases/download/v${COMPOSE_VERSION}/docker-compose-linux-${arch}"; \
+    echo "${sha}  /usr/libexec/docker/cli-plugins/docker-compose" | sha256sum -c -; \
+    chmod 0755 /usr/libexec/docker/cli-plugins/docker-compose; \
+    ln -sf /usr/libexec/docker/cli-plugins/docker-compose /usr/local/bin/docker-compose; \
+    docker compose version
 
 # Create dockhand user (matching Dockhand's uid/gid 1001)
 RUN groupadd -g 1001 dockhand \

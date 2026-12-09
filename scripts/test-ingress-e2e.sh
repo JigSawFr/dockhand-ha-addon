@@ -28,7 +28,7 @@ docker network create --subnet "$SUBNET" "$NETWORK" >/dev/null
 start_cmd='set -euo pipefail
 mkdir -p /data/db /tmp/nginx/client_temp /tmp/nginx/proxy_temp /tmp/nginx/fastcgi_temp /tmp/nginx/uwsgi_temp /tmp/nginx/scgi_temp
 cd /app
-DATA_DIR=/data PORT=3000 HOST=127.0.0.1 NODE_ENV=production node /app/server.js >/tmp/dockhand.log 2>&1 &
+DATA_DIR=/data PORT=3000 HOST=127.0.0.1 NODE_ENV=production DISABLE_FRAME_PROTECTION=true node /app/server.js >/tmp/dockhand.log 2>&1 &
 for i in $(seq 1 60); do
     if curl -fsS --max-time 2 http://127.0.0.1:3000/ >/tmp/dockhand-root.html 2>/tmp/dockhand-curl.err; then
         break
@@ -75,6 +75,17 @@ docker run --rm --network "$NETWORK" --ip "$GATEWAY_IP" --entrypoint /bin/bash "
 
 grep -F "<base href=\"$INGRESS_PATH/\">" "$html" >/dev/null
 grep -F '__ha_ingress_shim.js' "$html" >/dev/null
+
+# Home Assistant embeds Ingress in an iframe: it must be framable by the same
+# origin only (never DENY, which Dockhand 1.0.57+ sends unless disabled).
+ingress_headers=$(docker run --rm --network "$NETWORK" --ip "$GATEWAY_IP" --entrypoint /bin/bash "$IMAGE" \
+    -lc "curl -fsS --max-time 5 -D - -o /dev/null -H 'X-Ingress-Path: $INGRESS_PATH' http://$ADDON_IP:8099/")
+grep -iF 'x-frame-options: SAMEORIGIN' <<<"$ingress_headers" >/dev/null
+grep -iF "content-security-policy: frame-ancestors 'self'" <<<"$ingress_headers" >/dev/null
+if grep -iF 'x-frame-options: DENY' <<<"$ingress_headers" >/dev/null; then
+    echo 'Ingress must not send X-Frame-Options: DENY' >&2
+    exit 1
+fi
 
 docker run --rm --network "$NETWORK" --ip "$GATEWAY_IP" --entrypoint /bin/bash "$IMAGE" \
     -lc "curl -fsS --max-time 5 -H 'X-Ingress-Path: $INGRESS_PATH' http://$ADDON_IP:8099/__ha_ingress_shim.js" > "$shim"
