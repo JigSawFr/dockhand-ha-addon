@@ -9,5 +9,9 @@ export DATA_DIR=/data
 export PORT=3000
 export HOST=127.0.0.1
 export NODE_ENV=production
+# Home Assistant shows Dockhand in an iframe (Ingress). Dockhand 1.0.57+ sends
+# X-Frame-Options: DENY by default, so turn that off here; nginx re-adds a
+# same-origin-only framing policy on both listeners (see /etc/nginx/frame-*.conf).
+export DISABLE_FRAME_PROTECTION=true
 
 cd /app && exec node /app/server.js
