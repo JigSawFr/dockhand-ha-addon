@@ -131,6 +131,17 @@ def main() -> int:
     for package in ["git", "openssh-client"]:
         if not re.search(rf"^[ \t]*{re.escape(package)}[ \t]*\\\\?$", dockerfile, re.M):
             errors.append(f"Dockerfile runtime packages must include {package!r} for Git stack SSH deploys")
+    run_script = read(ROOT / "dockhand/rootfs/etc/services.d/dockhand/run")
+    if "export DISABLE_FRAME_PROTECTION=true" not in run_script:
+        errors.append("Dockhand run script must set DISABLE_FRAME_PROTECTION=true so Home Assistant Ingress can embed it")
+    for conf, snippet in (("ingress", "frame-ingress"), ("direct", "frame-direct")):
+        text = read(ROOT / f"dockhand/rootfs/etc/nginx/conf.d/{conf}.conf")
+        if f"/etc/nginx/{snippet}.conf" not in text:
+            errors.append(f"{conf}.conf must include {snippet}.conf so nginx sets the framing policy")
+        if not (ROOT / f"dockhand/rootfs/etc/nginx/{snippet}.conf").is_file():
+            errors.append(f"missing nginx snippet {snippet}.conf")
+    if not re.search(r"^ARG COMPOSE_VERSION=\d+\.\d+\.\d+$", dockerfile, re.M):
+        errors.append("Dockerfile must pin the docker compose release (ARG COMPOSE_VERSION) with SHA-256 checksums")
     sub_filter_types = re.search(r"^[ \t]*sub_filter_types[ \t]+([^;]+);", nginx, re.M)
     if sub_filter_types is None:
         errors.append("nginx ingress must declare sub_filter_types so the shim reaches XHTML responses")

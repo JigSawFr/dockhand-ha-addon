@@ -1,3 +1,12 @@
+## 1.0.60.1-beta.1
+
+- Beta Home Assistant add-on wrapper preview for Dockhand `fnsys/dockhand:v1.0.60`.
+- Published from the `dev` channel for testing before a stable release.
+- Bundle Dockhand 1.0.60 (up from 1.0.48), including upstream security fixes (Node.js, docker-compose, restic).
+- Install the `docker-cli` and `docker-buildx` Debian packages instead of `docker.io`, plus the same `docker compose` release as the Dockhand image (5.7.1, checksum-pinned), so the `docker` binary and compose plugin are present for stack deploys on the local environment (fixes #43).
+- Let Home Assistant Ingress embed Dockhand again: Dockhand 1.0.57+ sends `X-Frame-Options: DENY`, so it is disabled in Dockhand and nginx now sends a same-origin-only framing policy on Ingress (and `DENY` on the direct `3001` endpoint).
+- Dockhand 1.0.60 release notes: https://github.com/Finsys/dockhand/releases/tag/v1.0.60
+
 ## 1.0.48.2-beta.1
 
 - Back-merge the stable channel into beta so the next promotion cannot move stable backwards.
