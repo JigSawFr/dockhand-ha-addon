@@ -85,7 +85,7 @@ Back-merges must land as merge commits, not squashes: a squash does not make `ma
 
 ### The `AUTOMATION_PAT` secret
 
-A push or pull request made with the default `GITHUB_TOKEN` does not start workflow runs. That affects two automations here: the commit `normalize-dockhand-update.yaml` writes onto a Renovate branch — the one carrying the version bump — and the pull request `backmerge-stable.yaml` opens. Without a token, both land with no CI and sit at `action_required` until someone approves the runs by hand.
+A push or pull request made with the default `GITHUB_TOKEN` does not start workflow runs. That affects two automations here: the commit `normalize-dockhand-update.yaml` writes onto a Dependabot branch — the one carrying the version bump — and the pull request `backmerge-stable.yaml` opens. Without a token, both land with no CI and sit at `action_required` until someone approves the runs by hand.
 
 Set a repository secret named `AUTOMATION_PAT` (a fine-grained token with **Contents: read and write** and **Pull requests: read and write** on this repository) and both automations start CI on their own. Both workflows fall back to `GITHUB_TOKEN` when the secret is absent, and the normalize workflow emits a warning annotation so the gap is visible rather than silent.
 

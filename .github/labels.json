@@ -1,0 +1,13 @@
+[
+  { "name": "bug",              "color": "d73a4a", "description": "Something does not work as documented" },
+  { "name": "enhancement",      "color": "a2eeef", "description": "A new feature or an improvement" },
+  { "name": "ingress",          "color": "5319e7", "description": "Home Assistant Ingress or the direct proxy on port 3001" },
+  { "name": "docker",           "color": "0db7ed", "description": "Docker socket, docker CLI or the base image" },
+  { "name": "documentation",    "color": "0075ca", "description": "README, docs or another Markdown file" },
+  { "name": "dependencies",     "color": "0366d6", "description": "A dependency moves (Dependabot)" },
+  { "name": "github-actions",   "color": "000000", "description": "A pinned GitHub Action moves (Dependabot)" },
+  { "name": "good first issue", "color": "7057ff", "description": "Small and self-contained" },
+  { "name": "help wanted",      "color": "008672", "description": "Open to anyone: say so in the issue first" },
+  { "name": "duplicate",        "color": "cfd3d7", "description": "Already reported" },
+  { "name": "wontfix",          "color": "ffffff", "description": "Out of scope, or not worth its cost" }
+]

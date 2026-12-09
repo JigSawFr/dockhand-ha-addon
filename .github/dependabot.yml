@@ -1,0 +1,36 @@
+# Dependabot is the only dependency tool. Pull requests target `dev` (the beta channel);
+# anything that works there is promoted to stable. Titles follow pr-title.yaml.
+# Actions are pinned to commit SHAs: Dependabot moves the SHA and its version comment together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      time: "06:00"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: ci
+      include: scope
+    labels:
+      - dependencies
+      - github-actions
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # fnsys/dockhand (upstream) and the Home Assistant base image, both in the Dockerfile.
+  - package-ecosystem: docker
+    directory: /dockhand
+    target-branch: dev
+    schedule:
+      interval: weekly
+      time: "06:15"
+      timezone: Europe/Paris
+    commit-message:
+      prefix: build
+      include: scope
+    labels:
+      - dependencies
+      - docker

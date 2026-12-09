@@ -89,7 +89,7 @@ The stable release workflow:
 
 ## Beta release
 
-When Renovate detects a new upstream `fnsys/dockhand` image, it opens a PR against `dev`.
+When Dependabot detects a new upstream `fnsys/dockhand` image, it opens a PR against `dev`.
 
 The **Normalize Dockhand update** workflow updates the add-on metadata around that PR:
 

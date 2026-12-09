@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Get changed files
         id: changed_files
@@ -83,4 +85,5 @@ jobs:
       image_tags: |
         main
         sha-${{ github.sha }}
-    secrets: inherit
+    secrets:
+      GHCR_PAT: ${{ secrets.GHCR_PAT }}
