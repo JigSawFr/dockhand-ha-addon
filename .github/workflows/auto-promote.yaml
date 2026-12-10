@@ -1,0 +1,55 @@
+name: Auto promote
+
+# Promotes a beta to stable once it has soaked on `dev` for SOAK_DAYS without a newer
+# beta: the daily run looks at the latest beta release, and dispatches promote-stable.yaml
+# (which opens the dev -> main pull request and enables auto-merge) when the target stable
+# version is not released yet and no promotion pull request is open.
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+  pull-requests: read
+
+env:
+  SOAK_DAYS: "7"
+
+jobs:
+  promote:
+    name: Promote a soaked beta
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide and dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=$(gh release list --limit 20 --json tagName,isPrerelease,publishedAt \
+            --jq '[.[] | select(.isPrerelease)] | sort_by(.publishedAt) | last | .tagName // empty')
+          if [[ -z "${tag}" ]]; then
+            echo "No beta release yet."
+            exit 0
+          fi
+          published=$(gh release view "${tag}" --json publishedAt --jq .publishedAt)
+          age_days=$(( ( $(date -u +%s) - $(date -u -d "${published}" +%s) ) / 86400 ))
+          target="${tag%-beta.*}"
+          echo "Latest beta ${tag} is ${age_days} day(s) old, stable target ${target}."
+          if (( age_days < SOAK_DAYS )); then
+            echo "Soak period not over."
+            exit 0
+          fi
+          if gh release view "${target}" >/dev/null 2>&1; then
+            echo "${target} is already released."
+            exit 0
+          fi
+          open=$(gh pr list --base main --state open --search "release: promote" --json number --jq 'length')
+          if (( open > 0 )); then
+            echo "A promotion pull request is already open."
+            exit 0
+          fi
+          gh workflow run promote-stable.yaml -f source_branch=dev -f auto_merge=true
+          echo "Dispatched promote-stable for ${target}."

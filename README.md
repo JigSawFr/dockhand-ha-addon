@@ -146,7 +146,7 @@ Wrapper-only stable updates use numeric revisions (`X.Y.Z.N`) so Home Assistant 
 ## 📖 Documentation
 
 - [Installation](docs/installation.md) · [Troubleshooting](docs/troubleshooting.md) · [Migration](docs/migration.md)
-- [Release channels](docs/channels.md) · [Release process](docs/release.md)
+- [Release channels](docs/channels.md) · [Release process](docs/release.md) · [Upgrade checklist](docs/upgrade-checklist.md)
 - [Security model](docs/security-model.md) · [Supply chain](docs/supply-chain.md) · [Architecture](docs/architecture.md)
 - [Backup and restore](docs/backup-restore.md) · [Support bundle](docs/support-bundle.md)
 
