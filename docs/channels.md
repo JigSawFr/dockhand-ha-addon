@@ -7,9 +7,27 @@ Dockhand uses two Home Assistant repository channels: **stable** for normal use 
 | Channel | Repository name in Home Assistant | URL | Branch | Current version | Versions | GHCR tags | GitHub release |
 |---|---|---|---:|---:|---|---|---|
 | Stable | `Dockhand by JigSawFr` | `https://github.com/JigSawFr/dockhand-ha-addon` | `main` | `1.0.60.1` | `X.Y.Z`, `X.Y.Z.N` | `<version>`, `latest` | regular |
-| Beta | `Dockhand Beta by JigSawFr` | `https://github.com/JigSawFr/dockhand-ha-addon#dev` | `dev` | `1.0.60.2-beta.1` | `X.Y.Z.N-beta.M` | `<version>`, `beta` | prerelease |
+| Beta | `Dockhand Beta by JigSawFr` | `https://github.com/JigSawFr/dockhand-ha-addon#dev` | `dev` | `1.0.60.2-beta.2` | `X.Y.Z.N-beta.M` | `<version>`, `beta` | prerelease |
 
 Home Assistant supports installing a repository branch by appending `#branch` to the repository URL. Stable users stay on `main`; beta users explicitly opt into `#dev`.
+
+## Branching model
+
+`dev` is the beta channel and where all work lands; `main` is stable and only receives promotions.
+
+```mermaid
+flowchart LR
+    PR["Pull request<br/>(squash)"] --> dev["dev<br/>beta channel"]
+    dev -- "promote-stable.yaml<br/>PR, merge commit" --> main["main<br/>stable channel"]
+    main -- "backmerge-stable.yaml<br/>PR, merge commit" --> dev
+```
+
+1. Every change is a pull request to `dev`, squash-merged. The PR title is a conventional commit (checked by `pr-title`).
+2. Merging a version bump on `dev` publishes the beta automatically (`auto-release.yaml`).
+3. A validated beta is promoted by `promote-stable.yaml`, which opens a `dev` → `main` pull request with the stable version.
+4. Once `main` moves, `backmerge-stable.yaml` opens the `main` → `dev` pull request that keeps beta ahead of stable.
+
+Promotion and back-merge pull requests must be merged with **merge commits**, never squashed: a squash leaves the merge base behind, so the same conflicts replay on every cycle. The repository setting *Allow merge commits* therefore has to stay enabled; ordinary pull requests keep using squash.
 
 ## Stable channel
 
