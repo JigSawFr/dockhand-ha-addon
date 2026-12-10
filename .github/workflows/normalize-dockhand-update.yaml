@@ -24,10 +24,10 @@ concurrency:
 
 jobs:
   normalize:
-    name: Normalize Renovate Dockhand beta metadata
+    name: Normalize Dependabot Dockhand beta metadata
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.pull_request.user.login == 'renovate[bot]' || startsWith(github.event.pull_request.head.ref, 'renovate/'))
+      (github.event.pull_request.user.login == 'dependabot[bot]' || startsWith(github.event.pull_request.head.ref, 'dependabot/docker/'))
     runs-on: ubuntu-latest
     steps:
       # A push made with GITHUB_TOKEN does not start workflow runs, which leaves
