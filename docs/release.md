@@ -87,6 +87,15 @@ The stable release workflow:
 6. attaches SBOM/provenance metadata and signs published image refs with cosign
 7. creates a GitHub Release from the changelog section
 
+## Automation
+
+- **Dependabot** opens grouped pull requests against `dev`. `dependabot-automerge.yaml` enables auto-merge on the ones that are not major updates; the required checks decide when they land.
+- A new upstream `fnsys/dockhand` image is normalized into a beta by `normalize-dockhand-update.yaml`.
+- **`auto-promote.yaml`** runs daily. Once the latest beta has been out for 7 days and its stable target is not released yet, it dispatches `promote-stable.yaml` with auto-merge enabled. A manual run of `promote-stable.yaml` stays available at any time.
+- Before promoting an upstream bump, go through the [upgrade checklist](upgrade-checklist.md).
+
+Both automations open pull requests and push commits. Set the `AUTOMATION_PAT` secret (see [Release channels](channels.md)) so their pull requests start CI; without it, the required checks never run and auto-merge waits.
+
 ## Beta release
 
 When Dependabot detects a new upstream `fnsys/dockhand` image, it opens a PR against `dev`.
