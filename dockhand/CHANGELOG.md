@@ -1,3 +1,11 @@
+## 1.0.60.2-beta.3
+
+- Beta Home Assistant add-on wrapper preview for Dockhand `fnsys/dockhand:v1.0.60`.
+- Published from the `dev` channel for testing before a stable release.
+- Fix form and multipart uploads through Ingress over plain HTTP being rejected with 403: Ingress now forwards the browser host (`X-Forwarded-Host`) as `Host`, which Dockhand's CSRF origin check compares to `Origin`.
+- Pin the Home Assistant base image by digest.
+- Does not change the bundled Dockhand application version.
+
 ## 1.0.60.2-beta.2
 
 - Beta Home Assistant add-on wrapper preview for Dockhand `fnsys/dockhand:v1.0.60`.
