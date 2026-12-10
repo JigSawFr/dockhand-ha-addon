@@ -1,3 +1,11 @@
+## 1.0.60.2-beta.2
+
+- Beta Home Assistant add-on wrapper preview for Dockhand `fnsys/dockhand:v1.0.60`.
+- Published from the `dev` channel for testing before a stable release.
+- Add the opt-in `direct_api_token_access` option: requests to `/api/` on port `3001` carrying a Dockhand API token (`Authorization: Bearer`) are forwarded without the proxy token, so integrations such as ha-dockhand can connect (#45).
+- Document direct access (hyphenated hostname, URL, token).
+- Does not change the bundled Dockhand application version.
+
 ## 1.0.60.2-beta.1
 
 - Back-merge the stable channel into beta so the next promotion cannot move stable backwards.
