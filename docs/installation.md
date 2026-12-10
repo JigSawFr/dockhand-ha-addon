@@ -89,6 +89,17 @@ Reverse proxies outside the Home Assistant add-on network may optionally map `30
 
 Keep the token private, enable Dockhand authentication, and do not expose the port directly to the public internet.
 
+### Direct access from integrations (for example `ha-dockhand`)
+
+Integrations talk to Dockhand's own API and cannot send the custom `X-Dockhand-Proxy-Token` header. For them:
+
+1. Use the add-on hostname shown on the add-on information page. It uses a hyphen, for example `469b7386-dockhand` (not an underscore).
+2. Use `http://<hostname>:3001` as the URL, with no `/app/...` or Ingress path.
+3. Create an API token in Dockhand and give it to the integration.
+4. Enable the add-on option `direct_api_token_access` and restart the add-on.
+
+With this option, requests to `/api/` carrying an `Authorization: Bearer <token>` header are forwarded to Dockhand, which validates the token itself; an invalid token receives `401`. All other requests still need `X-Dockhand-Proxy-Token`. The option is disabled by default.
+
 ## Updating
 
 Home Assistant shows add-on updates when a new release is published.
