@@ -45,6 +45,7 @@ docker run -d \
     --network "$NETWORK" \
     --ip "$ADDON_IP" \
     --env "DOCKHAND_TEST_DIRECT_PROXY_TOKEN=$DIRECT_PROXY_TOKEN" \
+    --env "DOCKHAND_TEST_DIRECT_API_TOKEN_ACCESS=true" \
     --entrypoint /bin/bash \
     "$IMAGE" \
     -lc "$start_cmd" >/dev/null
@@ -155,6 +156,27 @@ case "$direct_location" in
     /login*) ;;
     *) echo "direct endpoint did not return a relative login redirect: $direct_location"; docker logs "$ADDON_NAME"; exit 1 ;;
 esac
+
+# Opt-in API token access (direct_api_token_access): a Bearer request to /api/ is
+# forwarded without the proxy token and Dockhand itself rejects the unknown token.
+bearer_api_status=$(docker run --rm --network "$NETWORK" --ip "$BAD_IP" --entrypoint /bin/bash "$IMAGE" \
+    -lc "curl -sS --max-time 5 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer dh_e2e_invalid_token' http://$ADDON_IP:3001/api/environments" || true)
+[ "$bearer_api_status" = "401" ] || { echo "expected forwarded Bearer request with an unknown token to receive 401 from Dockhand, got $bearer_api_status"; docker logs "$ADDON_NAME"; exit 1; }
+# A Bearer header must not open anything outside /api/.
+bearer_page_status=$(docker run --rm --network "$NETWORK" --ip "$BAD_IP" --entrypoint /bin/bash "$IMAGE" \
+    -lc "curl -sS --max-time 5 -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer dh_e2e_invalid_token' http://$ADDON_IP:3001/" || true)
+[ "$bearer_page_status" = "403" ] || { echo "expected Bearer request outside /api/ to receive 403, got $bearer_page_status"; docker logs "$ADDON_NAME"; exit 1; }
+# Without any credential /api/ stays denied.
+api_anonymous_status=$(docker run --rm --network "$NETWORK" --ip "$BAD_IP" --entrypoint /bin/bash "$IMAGE" \
+    -lc "curl -sS --max-time 5 -o /dev/null -w '%{http_code}' http://$ADDON_IP:3001/api/environments" || true)
+[ "$api_anonymous_status" = "403" ] || { echo "expected anonymous /api/ request to receive 403, got $api_anonymous_status"; docker logs "$ADDON_NAME"; exit 1; }
+
+# A multipart upload through Ingress over plain HTTP, with the Origin Home Assistant
+# presents, must not be rejected by Dockhand's CSRF origin check (403). It reaches
+# the authentication layer instead (401).
+upload_status=$(docker run --rm --network "$NETWORK" --ip "$GATEWAY_IP" --entrypoint /bin/bash "$IMAGE" \
+    -lc "printf 'e2e upload' > /tmp/u.txt; curl -sS --max-time 5 -o /dev/null -w '%{http_code}' -X POST -F 'file=@/tmp/u.txt' -H 'X-Ingress-Path: $INGRESS_PATH' -H 'Origin: http://homeassistant.local:8123' -H 'X-Forwarded-Host: homeassistant.local:8123' -H 'X-Forwarded-Proto: http' http://$ADDON_IP:8099/api/environments" || true)
+[ "$upload_status" = "401" ] || { echo "expected multipart upload through Ingress to reach authentication (401), got $upload_status"; docker logs "$ADDON_NAME"; exit 1; }
 
 bad_status=$(docker run --rm --network "$NETWORK" --ip "$BAD_IP" --entrypoint /bin/bash "$IMAGE" \
     -lc "curl -sS --max-time 5 -o /dev/null -w '%{http_code}' -H 'X-Ingress-Path: $INGRESS_PATH' http://$ADDON_IP:8099/" || true)
