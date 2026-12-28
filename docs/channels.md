@@ -6,10 +6,28 @@ Dockhand uses two Home Assistant repository channels: **stable** for normal use 
 
 | Channel | Repository name in Home Assistant | URL | Branch | Current version | Versions | GHCR tags | GitHub release |
 |---|---|---|---:|---:|---|---|---|
-| Stable | `Dockhand by JigSawFr` | `https://github.com/JigSawFr/dockhand-ha-addon` | `main` | `1.0.60.1` | `X.Y.Z`, `X.Y.Z.N` | `<version>`, `latest` | regular |
-| Beta | `Dockhand Beta by JigSawFr` | `https://github.com/JigSawFr/dockhand-ha-addon#dev` | `dev` | `1.0.48.2-beta.1` | `X.Y.Z.N-beta.M` | `<version>`, `beta` | prerelease |
+| Stable | `Dockhand by JigSawFr` | `https://github.com/JigSawFr/dockhand-ha-addon` | `main` | `1.0.60.2` | `X.Y.Z`, `X.Y.Z.N` | `<version>`, `latest` | regular |
+| Beta | `Dockhand Beta by JigSawFr` | `https://github.com/JigSawFr/dockhand-ha-addon#dev` | `dev` | `1.0.60.2-beta.3` | `X.Y.Z.N-beta.M` | `<version>`, `beta` | prerelease |
 
 Home Assistant supports installing a repository branch by appending `#branch` to the repository URL. Stable users stay on `main`; beta users explicitly opt into `#dev`.
+
+## Branching model
+
+`dev` is the beta channel and where all work lands; `main` is stable and only receives promotions.
+
+```mermaid
+flowchart LR
+    PR["Pull request<br/>(squash)"] --> dev["dev<br/>beta channel"]
+    dev -- "promote-stable.yaml<br/>PR, merge commit" --> main["main<br/>stable channel"]
+    main -- "backmerge-stable.yaml<br/>PR, merge commit" --> dev
+```
+
+1. Every change is a pull request to `dev`, squash-merged. The PR title is a conventional commit (checked by `pr-title`).
+2. Merging a version bump on `dev` publishes the beta automatically (`auto-release.yaml`).
+3. A validated beta is promoted by `promote-stable.yaml`, which opens a `dev` → `main` pull request with the stable version.
+4. Once `main` moves, `backmerge-stable.yaml` opens the `main` → `dev` pull request that keeps beta ahead of stable.
+
+Promotion and back-merge pull requests must be merged with **merge commits**, never squashed: a squash leaves the merge base behind, so the same conflicts replay on every cycle. The repository setting *Allow merge commits* therefore has to stay enabled; ordinary pull requests keep using squash.
 
 ## Stable channel
 
@@ -85,7 +103,7 @@ Back-merges must land as merge commits, not squashes: a squash does not make `ma
 
 ### The `AUTOMATION_PAT` secret
 
-A push or pull request made with the default `GITHUB_TOKEN` does not start workflow runs. That affects two automations here: the commit `normalize-dockhand-update.yaml` writes onto a Renovate branch — the one carrying the version bump — and the pull request `backmerge-stable.yaml` opens. Without a token, both land with no CI and sit at `action_required` until someone approves the runs by hand.
+A push or pull request made with the default `GITHUB_TOKEN` does not start workflow runs. That affects two automations here: the commit `normalize-dockhand-update.yaml` writes onto a Dependabot branch — the one carrying the version bump — and the pull request `backmerge-stable.yaml` opens. Without a token, both land with no CI and sit at `action_required` until someone approves the runs by hand.
 
 Set a repository secret named `AUTOMATION_PAT` (a fine-grained token with **Contents: read and write** and **Pull requests: read and write** on this repository) and both automations start CI on their own. Both workflows fall back to `GITHUB_TOKEN` when the secret is absent, and the normalize workflow emits a warning annotation so the gap is visible rather than silent.
 

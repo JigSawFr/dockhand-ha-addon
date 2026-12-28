@@ -29,10 +29,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out stable base
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
+          token: ${{ secrets.AUTOMATION_PAT || github.token }}
 
       - name: Prepare stable branch from beta
         id: promote
@@ -119,7 +120,7 @@ jobs:
         if: steps.commit.outputs.changed == 'true'
         id: pr
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.AUTOMATION_PAT || github.token }}
           BRANCH: ${{ steps.promote.outputs.branch }}
           VERSION: ${{ steps.promote.outputs.version }}
           BETA_VERSION: ${{ steps.promote.outputs.beta_version }}
@@ -157,5 +158,5 @@ jobs:
       - name: Enable auto-merge when requested
         if: steps.pr.outputs.number != '' && inputs.auto_merge
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.AUTOMATION_PAT || github.token }}
         run: gh pr merge "${{ steps.pr.outputs.number }}" --auto --squash --delete-branch

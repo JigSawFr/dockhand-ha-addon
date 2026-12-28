@@ -30,7 +30,7 @@ import re
 import sys
 from pathlib import Path
 
-json.loads(Path('.github/renovate.json').read_text())
+json.loads(Path('.github/labels.json').read_text())
 
 root = Path('.')
 errors = []

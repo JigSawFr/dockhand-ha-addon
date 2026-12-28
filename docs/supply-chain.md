@@ -18,7 +18,7 @@ It also signs published GHCR image references with keyless Sigstore/cosign signi
 
 ## Dependency updates
 
-Renovate and Dependabot target `dev` first. They watch:
+Dependabot is the only dependency tool and targets `dev` first. They watch:
 
 - upstream Dockhand Docker image
 - Home Assistant base image

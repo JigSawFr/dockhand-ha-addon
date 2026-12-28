@@ -50,6 +50,8 @@ The listener is deny-by-default. Network clients must send the exact `direct_pro
 
 The add-on declares optional `3001/tcp` host publication, disabled by default. A reverse proxy on the same Home Assistant add-on network can use the add-on hostname on port `3001` without publishing that port on the host, but it still requires the token.
 
+The optional `direct_api_token_access` setting (disabled by default) additionally forwards requests to `/api/` that carry an `Authorization: Bearer` header, without the proxy token, so integrations can use a Dockhand API token. nginx does not validate that token: Dockhand does, and rejects invalid ones with `401`. Enable it only on a trusted private network, and treat API tokens as full credentials for Docker control.
+
 Using this endpoint bypasses Home Assistant Ingress path handling and access controls. Port `8099` remains restricted to the Home Assistant Ingress gateway.
 
 Only use direct proxy access when all of the following are true:

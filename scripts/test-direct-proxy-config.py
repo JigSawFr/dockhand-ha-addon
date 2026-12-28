@@ -25,6 +25,7 @@ def main() -> int:
     nginx = NGINX.read_text(encoding="utf-8")
 
     require("map_hash_bucket_size 256;" in nginx, "nginx map hash bucket must support maximum-length direct proxy tokens", errors)
+    require("$direct_api_bearer" in nginx, "nginx must define the opt-in API bearer map", errors)
     require(DIRECT.exists(), "direct nginx config must exist", errors)
     require(bool(re.search(r"^\s*listen\s+3001;\s*$", direct, re.M)), "direct nginx listener must use port 3001", errors)
     require("absolute_redirect off;" in direct, "direct listener must keep rewritten login redirects relative", errors)
@@ -50,6 +51,8 @@ def main() -> int:
     require(bool(re.search(r"^\s+3001/tcp:\s+null\s*$", config, re.M)), "add-on metadata must declare optional direct port 3001/tcp", errors)
     require(not bool(re.search(r"^\s+3000/tcp:\s+", config, re.M)), "add-on metadata must not publish the loopback-only Dockhand port 3000/tcp", errors)
     require(bool(re.search(r"^\s+direct_proxy_token:\s+[\"']{2}\s*$", config, re.M)), "direct proxy token must be empty by default", errors)
+    require(bool(re.search(r"^\s+direct_api_token_access:\s+false\s*$", config, re.M)), "direct API token access must be disabled by default", errors)
+    require(bool(re.search(r"^\s+direct_api_token_access:\s+bool\s*$", config, re.M)), "direct API token access schema must be bool", errors)
     require(bool(re.search(r"^\s+direct_proxy_token:\s+password\s*$", config, re.M)), "direct proxy token schema must use Home Assistant's masked password type", errors)
 
     if errors:

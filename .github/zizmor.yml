@@ -1,0 +1,16 @@
+# Read by scripts/lint-workflows.sh (workflows-lint.yaml). Each ignore says why.
+rules:
+  artipacked:
+    ignore:
+      # These workflows push commits, tags or branches with the checkout's own
+      # credentials (the AUTOMATION_PAT or the job token), so they must persist them.
+      - auto-release.yaml
+      - backmerge-stable.yaml
+      - normalize-dockhand-update.yaml
+      - promote-stable.yaml
+  self-repository:
+    ignore:
+      # `uses: ./.github/workflows/build-app.yaml` is the add-on image build shared by
+      # the builder and the release; the dedicated syntax is not worth a change on that path.
+      - builder.yaml
+      - release.yaml
