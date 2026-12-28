@@ -1,0 +1,146 @@
+name: Sync Dockhand upstream
+
+# Opens the pull request that moves the add-on to the newest upstream Dockhand release.
+# Dependabot used to be the trigger, but a Dependabot run gets a read-only token and no
+# access to the repository secrets, so it could not push the beta metadata. This runs on
+# a schedule with AUTOMATION_PAT instead: the pull request it opens starts the normal CI
+# and is squash-merged by auto-merge once the required checks pass, which publishes the
+# next beta through auto-release.
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Dockhand version to move to, e.g. 1.0.62 (default: the newest upstream release)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-dockhand
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Open the upstream update pull request
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the beta channel
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: dev
+          fetch-depth: 0
+          token: ${{ secrets.AUTOMATION_PAT || github.token }}
+
+      - name: Find the newest upstream release
+        id: upstream
+        env:
+          REQUESTED: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${REQUESTED}" ]]; then
+            latest="${REQUESTED#v}"
+          else
+            latest=$(git ls-remote --tags --refs https://github.com/Finsys/dockhand 'v*' \
+              | sed -E 's#.*refs/tags/v##' \
+              | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' \
+              | sort -V | tail -n 1)
+          fi
+          if [[ -z "${latest}" ]]; then
+            echo "::error::Could not determine the newest Dockhand release."
+            exit 1
+          fi
+          current=$(sed -nE 's/^FROM[[:space:]]+fnsys\/dockhand:v([^[:space:]]+)[[:space:]]+AS[[:space:]]+dockhand.*/\1/p' dockhand/Dockerfile)
+          newest=$(printf '%s\n%s\n' "${current}" "${latest}" | sort -V | tail -n 1)
+          echo "current=${current} latest=${latest}"
+          if [[ "${current}" == "${latest}" || "${newest}" != "${latest}" ]]; then
+            echo "Already on Dockhand ${current}; nothing to do."
+            echo "update=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "update=true" >> "$GITHUB_OUTPUT"
+          echo "version=${latest}" >> "$GITHUB_OUTPUT"
+          echo "previous=${current}" >> "$GITHUB_OUTPUT"
+
+      - name: Skip when the update is already proposed
+        id: existing
+        if: steps.upstream.outputs.update == 'true'
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          set -euo pipefail
+          branch="automation/dockhand-${VERSION}"
+          if git ls-remote --exit-code --heads origin "${branch}" >/dev/null 2>&1; then
+            echo "Branch ${branch} already exists."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare the beta for the new Dockhand version
+        id: prepare
+        if: steps.upstream.outputs.update == 'true' && steps.existing.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          git checkout -B "automation/dockhand-${VERSION}"
+
+          sed -i -E "s#^(FROM[[:space:]]+fnsys/dockhand:v)[^[:space:]]+([[:space:]]+AS[[:space:]]+dockhand)#\1${VERSION}\2#" dockhand/Dockerfile
+
+          current_version=$(sed -nE 's/^version:[[:space:]]+"([^"]+)".*/\1/p' dockhand/config.yaml)
+          python3 scripts/release-plan.py \
+            --channel beta \
+            --current-version "${current_version}" \
+            --dockhand-version "${VERSION}" \
+            --stable-ref origin/main \
+            --github-output "$GITHUB_OUTPUT"
+          version=$(awk -F= '$1 == "version" { print $2 }' "$GITHUB_OUTPUT" | tail -1)
+
+          python3 scripts/prepare-release-channel.py \
+            --channel beta \
+            --version "${version}" \
+            --dockhand-version "${VERSION}" \
+            --changes-ref HEAD \
+            --summary "Update Dockhand to v${VERSION}"
+
+          python3 -m py_compile scripts/*.py
+          python3 scripts/check-version-sync.py --tag "v${version}"
+          python3 scripts/check-public-privacy.py
+          python3 scripts/check-addon-metadata.py
+          scripts/release-dry-run.py --tag "v${version}" --json >/dev/null
+          echo "addon_version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Push the branch and open the pull request
+        if: steps.upstream.outputs.update == 'true' && steps.existing.outputs.exists == 'false'
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
+          PREVIOUS: ${{ steps.upstream.outputs.previous }}
+          ADDON_VERSION: ${{ steps.prepare.outputs.addon_version }}
+          GH_TOKEN: ${{ secrets.AUTOMATION_PAT || github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          title="build(docker): bump fnsys/dockhand to v${VERSION}"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m "${title}"
+          git push origin "HEAD:automation/dockhand-${VERSION}"
+
+          body=$(mktemp)
+          cat > "${body}" <<MSG
+          Moves the add-on from Dockhand v${PREVIOUS} to v${VERSION} and prepares the beta ${ADDON_VERSION}.
+
+          - Upstream release notes: https://github.com/Finsys/dockhand/releases/tag/v${VERSION}
+          - Upstream upgrade notes: https://github.com/Finsys/dockhand/blob/v${VERSION}/src/lib/data/upgrade-notes.md
+
+          Read the upgrade notes for anything that touches the add-on before this is promoted to stable. Auto-merge is enabled: once the required checks pass the beta is published, and \`auto-promote\` moves it to stable after the soak period.
+          MSG
+          gh pr create --base dev --head "automation/dockhand-${VERSION}" \
+            --title "${title}" --body-file "${body}"
+          gh pr merge "automation/dockhand-${VERSION}" --auto --squash
