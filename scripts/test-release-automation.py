@@ -35,6 +35,7 @@ class ReleaseAutomationTests(unittest.TestCase):
             # it does on a runner checkout.
             "scripts/release-plan.py",
             "scripts/prepare-release-channel.py",
+            "scripts/changelog_entries.py",
         ]:
             dest = tmp / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -382,6 +383,47 @@ class ReleaseAutomationTests(unittest.TestCase):
             self.assertIn("conflict=dockhand/Dockerfile", result.stdout)
             # The merge is aborted, not left half-resolved for someone to trip over.
             self.assertFalse((root / ".git/MERGE_HEAD").exists())
+        finally:
+            shutil.rmtree(root)
+
+    def test_changelog_lists_user_facing_pull_requests_since_the_last_tag(self) -> None:
+        root = self.copy_repo_fixture()
+        try:
+            git = lambda *a: subprocess.run(["git", *a], cwd=root, check=True, capture_output=True)  # noqa: E731
+            git("init", "-q", "-b", "dev")
+            git("config", "user.name", "t")
+            git("config", "user.email", "t@t")
+            for subject in [
+                "chore: old work (#1)",
+                "fix: already shipped (#2)",
+            ]:
+                git("commit", "-q", "--allow-empty", "-m", subject)
+            git("tag", "v1.0.45.1-beta.1")
+            for subject in [
+                "feat(ingress): forward the browser host (#10)",
+                "ci: pin the actions (#11)",
+                "fix: reject bad token (#12)",
+                "docs: reword the readme (#13)",
+                "deps: bump fnsys/dockhand to v1.0.45 (#14)",
+                "release: promote Dockhand 1.0.45.1 to stable (#15)",
+                "not conventional at all",
+            ]:
+                git("commit", "-q", "--allow-empty", "-m", subject)
+            scripts = Path(ROOT / "scripts")
+            out = subprocess.run(
+                ["python3", str(scripts / "changelog_entries.py"), "--root", str(root), "--channel", "beta"],
+                text=True, capture_output=True, check=True,
+            ).stdout.splitlines()
+            self.assertEqual(
+                [line.split(" ([#")[0] for line in out],
+                [
+                    "- ingress: Forward the browser host",
+                    "- Reject bad token",
+                    "- Bump fnsys/dockhand to v1.0.45",
+                ],
+            )
+            self.assertIn("/pull/10", out[0])
+            self.assertTrue(all(line.endswith(").") for line in out))
         finally:
             shutil.rmtree(root)
 

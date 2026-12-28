@@ -81,6 +81,7 @@ jobs:
             --channel stable \
             --version "${version}" \
             --dockhand-version "${dockhand_version}" \
+            --changes-ref "origin/${SOURCE_BRANCH}" \
             --summary "Promote tested beta ${beta_version} to stable."
 
           echo "branch=${branch}" >> "$GITHUB_OUTPUT"
