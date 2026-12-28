@@ -1,3 +1,27 @@
+## 1.0.62.2-beta.1
+
+- Back-merge the stable channel into beta so the next promotion cannot move stable backwards.
+- Beta Home Assistant add-on wrapper preview for Dockhand `fnsys/dockhand:v1.0.62`.
+- Published from the `dev` channel for testing before a stable release.
+- Dockhand 1.0.62 release notes: https://github.com/Finsys/dockhand/releases/tag/v1.0.62
+
+## 1.0.62.1
+
+- Generate changelog entries from pull request titles ([#63](https://github.com/JigSawFr/dockhand-ha-addon/pull/63)).
+- Accès direct 3001 par jeton d'API Dockhand (opt-in) et documentation ([#50](https://github.com/JigSawFr/dockhand-ha-addon/pull/50)).
+- Seed Home Assistant environment by default ([#18](https://github.com/JigSawFr/dockhand-ha-addon/pull/18)).
+- Harden beta runtime and polish docs ([#15](https://github.com/JigSawFr/dockhand-ha-addon/pull/15)).
+- Forward the browser host through Ingress and cover Bearer and upload in the e2e ([#55](https://github.com/JigSawFr/dockhand-ha-addon/pull/55)).
+- Stop nginx warning about a duplicate text/html MIME type ([#39](https://github.com/JigSawFr/dockhand-ha-addon/pull/39)).
+- ci: Read the stable version in Python, not through a piped heredoc ([#32](https://github.com/JigSawFr/dockhand-ha-addon/pull/32)).
+- Align Dockhand channel branding guards ([#20](https://github.com/JigSawFr/dockhand-ha-addon/pull/20)).
+- Resolve stale ingress known issues ([#16](https://github.com/JigSawFr/dockhand-ha-addon/pull/16)).
+- docker: Bump fnsys/dockhand to v1.0.62 ([#66](https://github.com/JigSawFr/dockhand-ha-addon/pull/66)).
+- Promote tested beta 1.0.62.1-beta.2 to stable.
+- Stable Home Assistant add-on wrapper revision for Dockhand `fnsys/dockhand:v1.0.62`.
+- Promoted from the tested beta channel.
+- Dockhand 1.0.62 release notes: https://github.com/Finsys/dockhand/releases/tag/v1.0.62
+
 ## 1.0.62.1-beta.2
 
 - Back-merge the stable channel into beta so the next promotion cannot move stable backwards.
