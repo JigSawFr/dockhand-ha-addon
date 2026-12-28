@@ -1,0 +1,45 @@
+name: Workflows lint
+
+# zizmor audits the workflows themselves: credentials kept in .git/config, expression
+# injection, excess permissions, unpinned actions. Runs when a workflow changes, and weekly
+# because the online audits learn about new advisories.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/**
+      - .github/zizmor.yml
+      - scripts/lint-workflows.sh
+      - scripts/zizmor-requirements.txt
+  push:
+    branches:
+      - main
+      - dev
+    paths:
+      - .github/workflows/**
+      - .github/zizmor.yml
+      - scripts/lint-workflows.sh
+      - scripts/zizmor-requirements.txt
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workflows-lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zizmor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/lint-workflows.sh

@@ -9,6 +9,7 @@ config_value() {
     else
         case "$key" in
             direct_proxy_token) printf '%s' "${DOCKHAND_TEST_DIRECT_PROXY_TOKEN:-}" ;;
+            direct_api_token_access) printf '%s' "${DOCKHAND_TEST_DIRECT_API_TOKEN_ACCESS:-false}" ;;
             *) printf '\n' ;;
         esac
     fi
@@ -24,6 +25,7 @@ fail_without_secret() {
 }
 
 TOKEN=$(config_value 'direct_proxy_token')
+API_TOKEN_ACCESS=$(config_value 'direct_api_token_access')
 AUTH_MAP=${DOCKHAND_DIRECT_AUTH_MAP:-/etc/nginx/conf.d/00-direct-auth-map.conf}
 
 if [ -n "$TOKEN" ] && ! [[ "$TOKEN" =~ ^[A-Za-z0-9_-]{32,128}$ ]]; then
@@ -39,11 +41,16 @@ cleanup() {
 trap cleanup EXIT
 
 {
-    printf '%s\n' 'map "$direct_proxy_local:$http_x_dockhand_proxy_token" $direct_proxy_authorized {'
+    printf '%s\n' 'map "$direct_proxy_local:$http_x_dockhand_proxy_token:$direct_api_bearer" $direct_proxy_authorized {'
     printf '%s\n' '    default 0;'
     printf '%s\n' '    ~^1: 1;'
     if [ -n "$TOKEN" ]; then
-        printf '    ~^0:%s$ 1;\n' "$TOKEN"
+        printf '    ~^0:%s:[01]$ 1;\n' "$TOKEN"
+    fi
+    # Opt-in: let Dockhand authenticate its own API tokens. Only `Authorization:
+    # Bearer ...` requests under /api/ qualify (see $direct_api_bearer in nginx.conf).
+    if [ "$API_TOKEN_ACCESS" = 'true' ]; then
+        printf '%s\n' '    ~^0:[^:]*:1$ 1;'
     fi
     printf '%s\n' '}'
 } > "$tmp"
