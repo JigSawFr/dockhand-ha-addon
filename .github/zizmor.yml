@@ -8,6 +8,7 @@ rules:
       - backmerge-stable.yaml
       - normalize-dockhand-update.yaml
       - promote-stable.yaml
+      - sync-dockhand.yaml
   self-repository:
     ignore:
       # `uses: ./.github/workflows/build-app.yaml` is the add-on image build shared by

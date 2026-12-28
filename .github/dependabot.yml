@@ -34,3 +34,7 @@ updates:
     labels:
       - dependencies
       - docker
+    ignore:
+      # Upstream Dockhand releases come from sync-dockhand.yaml: a Dependabot run has a
+      # read-only token and no repository secrets, so it cannot prepare the beta metadata.
+      - dependency-name: fnsys/dockhand
