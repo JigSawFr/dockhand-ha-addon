@@ -90,6 +90,7 @@ The stable release workflow:
 ## Automation
 
 - **Dependabot** opens grouped pull requests against `dev`. `dependabot-automerge.yaml` enables auto-merge on the ones that are not major updates; the required checks decide when they land.
+- **Changelog** entries are generated from pull request titles. `prepare-release-channel.py --changes-ref <ref>` (used by `promote-stable` and `normalize-dockhand-update`) lists the squash-merged titles since the previous release tag through `scripts/changelog_entries.py`. A beta lists everything since the last tag; a stable promotion lists everything since the last stable tag, so it covers every beta in between. Only `feat`, `fix`, `security`, `perf`, `deps`, `build` and `revert` titles are kept, because that is what a user sees on the Home Assistant update screen; `ci`, `chore`, `docs`, `test` and `release` titles stay out. Write the title for the person reading the changelog. Run `python3 scripts/changelog_entries.py --channel beta` to preview it.
 - A new upstream `fnsys/dockhand` image is normalized into a beta by `normalize-dockhand-update.yaml`.
 - **`auto-promote.yaml`** runs daily. Once the latest beta has been out for 7 days and its stable target is not released yet, it dispatches `promote-stable.yaml` with auto-merge enabled. A manual run of `promote-stable.yaml` stays available at any time.
 - Before promoting an upstream bump, go through the [upgrade checklist](upgrade-checklist.md).

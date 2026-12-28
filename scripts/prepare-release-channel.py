@@ -4,7 +4,14 @@ from __future__ import annotations
 
 import argparse
 import re
+import sys
 from pathlib import Path
+
+try:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from changelog_entries import changelog_bullets
+except ImportError:  # a fixture tree without the helper still gets the boilerplate entry
+    changelog_bullets = None
 
 VERSION_RE = re.compile(
     r"^(?P<base>(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*))"
@@ -111,11 +118,17 @@ def update_docs(root: Path, channel: str, version: str) -> None:
         write(path, replace_table_version(text, row, version))
 
 
-def changelog_body(channel: str, version: str, dockhand_version: str, summary: str | None) -> str:
+def changelog_body(
+    channel: str,
+    version: str,
+    dockhand_version: str,
+    summary: str | None,
+    changes: list[str] | None = None,
+) -> str:
+    # What changed comes first: the pull request titles since the last release.
+    custom = "".join(f"{line}\n" for line in changes or [])
     if summary:
-        custom = f"- {summary.rstrip('.')}.\n"
-    else:
-        custom = ""
+        custom += f"- {summary.rstrip('.')}.\n"
 
     # The changelog is what Home Assistant shows users on the update screen, so
     # point at the upstream notes rather than describing the automation run.
@@ -138,12 +151,19 @@ def changelog_body(channel: str, version: str, dockhand_version: str, summary: s
     )
 
 
-def ensure_changelog(root: Path, channel: str, version: str, dockhand_version: str, summary: str | None) -> None:
+def ensure_changelog(
+    root: Path,
+    channel: str,
+    version: str,
+    dockhand_version: str,
+    summary: str | None,
+    changes: list[str] | None = None,
+) -> None:
     path = root / "dockhand/CHANGELOG.md"
     text = read(path)
     if re.search(rf"^##\s+{re.escape(version)}\s*$", text, re.M):
         return
-    body = changelog_body(channel, version, dockhand_version, summary)
+    body = changelog_body(channel, version, dockhand_version, summary, changes)
     write(path, f"## {version}\n\n{body}" + text)
 
 
@@ -154,6 +174,10 @@ def main() -> int:
     parser.add_argument("--version", required=True)
     parser.add_argument("--dockhand-version")
     parser.add_argument("--summary")
+    parser.add_argument(
+        "--changes-ref",
+        help="list the pull requests merged on this ref since the previous release in the changelog entry",
+    )
     args = parser.parse_args()
 
     match = parse_version(args.version)
@@ -170,7 +194,10 @@ def main() -> int:
     update_repository(args.root, args.channel)
     update_dockerfile(args.root, dockhand_version)
     update_docs(args.root, args.channel, args.version)
-    ensure_changelog(args.root, args.channel, args.version, dockhand_version, args.summary)
+    changes = None
+    if args.changes_ref and changelog_bullets:
+        changes = changelog_bullets(args.root, args.channel, args.changes_ref)
+    ensure_changelog(args.root, args.channel, args.version, dockhand_version, args.summary, changes)
 
     print("prepare_release_channel=ok")
     print(f"channel={args.channel}")
