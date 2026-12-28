@@ -95,6 +95,7 @@ jobs:
             --channel beta \
             --version "${version}" \
             --dockhand-version "${dockhand_version}" \
+            --changes-ref HEAD \
             --summary "Prepare beta validation for Dockhand upstream v${dockhand_version}."
 
           python3 scripts/check-version-sync.py --tag "v${version}"
