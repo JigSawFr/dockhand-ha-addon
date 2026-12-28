@@ -1,3 +1,10 @@
+## 1.0.62.1-beta.1
+
+- Update Dockhand to v1.0.62.
+- Beta Home Assistant add-on wrapper preview for Dockhand `fnsys/dockhand:v1.0.62`.
+- Published from the `dev` channel for testing before a stable release.
+- Dockhand 1.0.62 release notes: https://github.com/Finsys/dockhand/releases/tag/v1.0.62
+
 ## 1.0.60.3-beta.1
 
 - Back-merge the stable channel into beta so the next promotion cannot move stable backwards.
